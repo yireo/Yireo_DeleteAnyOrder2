@@ -3,7 +3,11 @@ declare(strict_types=1);
 
 namespace Yireo\DeleteAnyOrder2\Test\Unit\Command;
 
+use Exception;
+use Magento\Framework\App\Area;
 use Magento\Framework\App\State;
+use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Phrase;
 use Magento\Framework\Registry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -61,6 +65,37 @@ class DeleteOrderTest extends TestCase
         $result = $commandTester->execute(['order_id' => '42', '--force' => true], ['interactive' => true]);
 
         $this->assertSame(Command::SUCCESS, $result);
+    }
+
+    public function testFailedDeletionShowsEscapedError(): void
+    {
+        $orderDeleter = $this->createMock(OrderDeleter::class);
+        $orderDeleter->method('delete')->willThrowException(new Exception('No such <entity>'));
+
+        $commandTester = new CommandTester($this->createCommand($orderDeleter));
+        $result = $commandTester->execute(['order_id' => '42', '--force' => true]);
+
+        $this->assertSame(Command::FAILURE, $result);
+        $this->assertStringContainsString('Unable to delete order: No such <entity>', $commandTester->getDisplay());
+    }
+
+    public function testSetsAdminAreaAndSecureAreaBeforeDeleting(): void
+    {
+        $state = $this->createMock(State::class);
+        $state->method('getAreaCode')->willThrowException(new LocalizedException(new Phrase('Area code is not set')));
+        $state->expects($this->once())->method('setAreaCode')->with(Area::AREA_ADMINHTML);
+
+        $registry = $this->createMock(Registry::class);
+        $registry->expects($this->once())->method('register')->with('isSecureArea', true, true);
+
+        $orderDeleter = $this->createMock(OrderDeleter::class);
+        $orderDeleter->expects($this->once())->method('delete')->with(42, AuditLogger::ACTOR_CLI);
+
+        $commandTester = new CommandTester(new DeleteOrder($orderDeleter, $state, $registry));
+        $result = $commandTester->execute(['order_id' => '42', '--force' => true]);
+
+        $this->assertSame(Command::SUCCESS, $result);
+        $this->assertStringContainsString('Removed order successfully', $commandTester->getDisplay());
     }
 
     private function createCommand(OrderDeleter $orderDeleter): DeleteOrder

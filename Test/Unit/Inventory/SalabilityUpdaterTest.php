@@ -57,6 +57,17 @@ class SalabilityUpdaterTest extends TestCase
         $this->createSalabilityUpdater(false, $objectManager, $publisher)->execute([1 => ['sku-a']]);
     }
 
+    public function testDoesNothingWithoutSkus(): void
+    {
+        $moduleManager = $this->createMock(ModuleManager::class);
+        $moduleManager->expects($this->never())->method('isEnabled');
+        $publisher = $this->createMock(PublisherInterface::class);
+        $publisher->expects($this->never())->method('publish');
+
+        (new SalabilityUpdater($moduleManager, $this->createMock(ObjectManagerInterface::class), $publisher))
+            ->execute([]);
+    }
+
     private function createSalabilityUpdater(
         bool $moduleEnabled,
         ObjectManagerInterface $objectManager,
