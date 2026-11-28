@@ -32,6 +32,31 @@ class GrantSplitAclResourcesTest extends TestCase
         $this->assertSame('', $this->getPermission($deniedRoleId, 'Yireo_DeleteAnyOrder2::delete_order'));
     }
 
+    /**
+     * @magentoDbIsolation enabled
+     */
+    public function testApplyingTwiceDoesNotDuplicateRules(): void
+    {
+        $roleId = $this->createRole('deleteanyorder_twice', [
+            'Yireo_DeleteAnyOrder2::index' => 'allow',
+        ]);
+
+        Bootstrap::getObjectManager()->create(GrantSplitAclResources::class)->apply();
+        Bootstrap::getObjectManager()->create(GrantSplitAclResources::class)->apply();
+
+        $connection = $this->getConnection();
+        $select = $connection->select()
+            ->from($this->getTable('authorization_rule'), ['resource_id', 'COUNT(*)'])
+            ->where('role_id = ?', $roleId)
+            ->group('resource_id');
+
+        $this->assertEquals([
+            'Yireo_DeleteAnyOrder2::delete_order' => 1,
+            'Yireo_DeleteAnyOrder2::fix' => 1,
+            'Yireo_DeleteAnyOrder2::index' => 1,
+        ], $connection->fetchPairs($select));
+    }
+
     private function createRole(string $roleName, array $rules): int
     {
         $connection = $this->getConnection();

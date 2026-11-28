@@ -56,6 +56,28 @@ class MassDeleteTest extends AbstractBackendController
     }
 
     /**
+     * @magentoDataFixture Magento/Sales/_files/order_list.php
+     * @magentoDbIsolation enabled
+     */
+    public function testPostRequestDeletesMultipleOrdersOnly(): void
+    {
+        $selectedOrderIds = [$this->getOrderId('100000002'), $this->getOrderId('100000003')];
+        $otherOrderId = $this->getOrderId('100000004');
+
+        $this->getRequest()->setMethod(HttpRequest::METHOD_POST);
+        $this->getRequest()->setPostValue(['selected' => $selectedOrderIds, 'namespace' => 'sales_order_grid']);
+        $this->dispatch($this->uri);
+
+        $this->assertRedirect($this->stringContains('sales/order/index'));
+        foreach ($selectedOrderIds as $orderId) {
+            $this->assertFalse($this->orderExists($orderId));
+        }
+
+        $this->assertTrue($this->orderExists($otherOrderId));
+        $this->assertSessionMessages($this->containsEqual('Removed 2 orders'));
+    }
+
+    /**
      * @magentoDataFixture Magento/Sales/_files/order.php
      * @magentoDbIsolation enabled
      */

@@ -6,9 +6,11 @@ namespace Yireo\DeleteAnyOrder2\Test\Integration\Fixer;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Sales\Model\Order;
 use Magento\TestFramework\Helper\Bootstrap;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Yireo\DeleteAnyOrder2\Fixer\Fixer;
 use Yireo\DeleteAnyOrder2\Fixer\Table\SalesOrderGrid;
+use Yireo\DeleteAnyOrder2\Test\Integration\OrphanFixture;
 
 /**
  * @magentoDbIsolation enabled
@@ -16,6 +18,8 @@ use Yireo\DeleteAnyOrder2\Fixer\Table\SalesOrderGrid;
  */
 class FixerTest extends TestCase
 {
+    use OrphanFixture;
+
     private const ORPHAN_ORDER_ID = 987654321;
 
     /**
@@ -51,5 +55,23 @@ class FixerTest extends TestCase
             $connection->select()->from($gridTable, ['entity_id'])->where('entity_id = ?', $orderId)
         );
         $this->assertSame([(string)$orderId], array_map('strval', $remainingIds));
+    }
+
+    /**
+     * @magentoDataFixture Magento/Sales/_files/order.php
+     */
+    #[DataProvider('getOrphanRows')]
+    public function testOrphansAreRemovedFromTable(string $table, array $row): void
+    {
+        $this->addOrphan($table, $row);
+        $this->assertTrue($this->orphanExists($table));
+
+        $objectManager = Bootstrap::getObjectManager();
+        $tableName = $objectManager->get(ResourceConnection::class)->getTableName($table);
+        $deletedRows = $objectManager->create(Fixer::class)->fix(function () {
+        });
+
+        $this->assertGreaterThanOrEqual(1, $deletedRows[$tableName] ?? 0);
+        $this->assertFalse($this->orphanExists($table));
     }
 }

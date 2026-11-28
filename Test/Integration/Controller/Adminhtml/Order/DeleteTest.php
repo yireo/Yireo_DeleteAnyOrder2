@@ -78,4 +78,19 @@ class DeleteTest extends AbstractBackendController
         $this->assertRedirect($this->stringContains('sales/order/view'));
         $this->assertSessionMessages($this->logicalNot($this->isEmpty()), 'error');
     }
+
+    /**
+     * @magentoDbIsolation enabled
+     */
+    public function testPostRequestWithoutOrderIdShowsError(): void
+    {
+        $this->getRequest()->setMethod(HttpRequest::METHOD_POST);
+        $this->dispatch($this->uri);
+
+        $this->assertRedirect($this->logicalAnd(
+            $this->stringContains('sales/order/index'),
+            $this->logicalNot($this->stringContains('sales/order/view'))
+        ));
+        $this->assertSessionMessages($this->containsEqual('Unable to remove order: Invalid order ID'), 'error');
+    }
 }
