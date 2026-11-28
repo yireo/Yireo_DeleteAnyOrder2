@@ -11,6 +11,7 @@ use Magento\Framework\Controller\ResultInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Sales\Model\ResourceModel\Order\CollectionFactory;
 use Magento\Ui\Component\MassAction\Filter;
+use Psr\Log\LoggerInterface;
 use Yireo\DeleteAnyOrder2\Order\OrderDeleter;
 
 class MassDelete extends Action implements HttpPostActionInterface
@@ -22,12 +23,14 @@ class MassDelete extends Action implements HttpPostActionInterface
      * @param Filter $filter
      * @param CollectionFactory $collectionFactory
      * @param OrderDeleter $orderDeleter
+     * @param LoggerInterface $logger
      */
     public function __construct(
         Context $context,
         private readonly Filter $filter,
         private readonly CollectionFactory $collectionFactory,
-        private readonly OrderDeleter $orderDeleter
+        private readonly OrderDeleter $orderDeleter,
+        private readonly LoggerInterface $logger
     ) {
         parent::__construct($context);
     }
@@ -55,6 +58,10 @@ class MassDelete extends Action implements HttpPostActionInterface
                 $deleted++;
             } catch (Exception $exception) {
                 $failed++;
+                $this->logger->error(
+                    sprintf('Unable to remove order %d: %s', (int)$orderId, $exception->getMessage()),
+                    ['exception' => $exception]
+                );
             }
         }
 
