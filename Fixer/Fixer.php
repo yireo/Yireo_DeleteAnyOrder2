@@ -116,6 +116,11 @@ class Fixer
     {
         $this->loggerCallback = $loggerCallback;
 
+        if (!$this->hasOrders()) {
+            $this->log('No orders to clean up');
+            return;
+        }
+
         foreach ($this->getTables() as $table) {
             $orphans = $this->getOrphansCountPerTable($table);
             $tableName = $table->getTableName();
@@ -215,13 +220,14 @@ class Fixer
 
     /**
      * @param callable $loggerCallback
-     * @return array<string, int> Deleted rows per table
+     * @return array<string, int> Deleted rows per table, empty when there was nothing to clean up
      */
     public function fix(callable $loggerCallback): array
     {
         try {
             $this->init($loggerCallback);
         } catch (RuntimeException $e) {
+            $this->log($e->getMessage());
             return [];
         }
 

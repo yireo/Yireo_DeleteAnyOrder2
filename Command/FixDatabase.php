@@ -61,6 +61,10 @@ class FixDatabase extends Command
         }
 
         $deletedRows = $this->fixer->fix($callback);
+        if ($deletedRows === []) {
+            return Command::SUCCESS;
+        }
+
         $this->auditLogger->log('Fixed the database', ['deleted_rows' => $deletedRows], AuditLogger::ACTOR_CLI);
 
         return Command::SUCCESS;

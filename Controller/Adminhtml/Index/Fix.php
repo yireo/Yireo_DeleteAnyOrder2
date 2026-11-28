@@ -36,10 +36,15 @@ class Fix extends Action implements HttpPostActionInterface
             $this->messageManager->addNoticeMessage($message);
         };
 
+        $resultRedirect = $this->resultRedirectFactory->create()->setPath('deleteanyorder/index/index');
         $deletedRows = $this->fixer->fix($callback);
+        if ($deletedRows === []) {
+            return $resultRedirect;
+        }
+
         $this->auditLogger->log('Fixed the database', ['deleted_rows' => $deletedRows]);
         $this->messageManager->addNoticeMessage(__('Fixed the database'));
 
-        return $this->resultRedirectFactory->create()->setPath('deleteanyorder/index/index');
+        return $resultRedirect;
     }
 }

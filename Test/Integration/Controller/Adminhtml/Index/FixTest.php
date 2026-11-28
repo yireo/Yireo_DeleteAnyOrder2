@@ -4,19 +4,21 @@ declare(strict_types=1);
 namespace Yireo\DeleteAnyOrder2\Test\Integration\Controller\Adminhtml\Index;
 
 use Magento\Framework\App\Request\Http as HttpRequest;
-use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\Message\MessageInterface;
 use Magento\TestFramework\TestCase\AbstractBackendController;
+use Yireo\DeleteAnyOrder2\Test\Integration\OrphanFixture;
 
 /**
  * @magentoAppArea adminhtml
  */
 class FixTest extends AbstractBackendController
 {
-    private const ORPHAN_ORDER_ID = 987654321;
+    use OrphanFixture;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->resetFixer();
         $this->resource = 'Yireo_DeleteAnyOrder2::fix';
         $this->uri = 'backend/deleteanyorder/index/fix';
         $this->httpMethod = HttpRequest::METHOD_POST;
@@ -50,25 +52,22 @@ class FixTest extends AbstractBackendController
 
         $this->assertRedirect($this->stringContains('deleteanyorder/index/index'));
         $this->assertFalse($this->orphanExists());
+        $this->assertSessionMessages($this->containsEqual('Fixed the database'), MessageInterface::TYPE_NOTICE);
     }
 
-    private function addOrphan(): void
+    /**
+     * @magentoDbIsolation enabled
+     */
+    public function testPostRequestWithoutOrdersReportsNothingToCleanUp(): void
     {
-        $resourceConnection = $this->_objectManager->get(ResourceConnection::class);
-        $gridTable = $resourceConnection->getTableName('sales_order_grid');
-        $connection = $resourceConnection->getConnection();
-        $connection->delete($gridTable, ['entity_id = ?' => self::ORPHAN_ORDER_ID]);
-        $connection->insert($gridTable, ['entity_id' => self::ORPHAN_ORDER_ID, 'increment_id' => 'orphan']);
-    }
+        $this->deleteAllOrders();
+        $this->addOrphan();
 
-    private function orphanExists(): bool
-    {
-        $resourceConnection = $this->_objectManager->get(ResourceConnection::class);
-        $connection = $resourceConnection->getConnection();
-        $select = $connection->select()
-            ->from($resourceConnection->getTableName('sales_order_grid'), ['entity_id'])
-            ->where('entity_id = ?', self::ORPHAN_ORDER_ID);
+        $this->getRequest()->setMethod(HttpRequest::METHOD_POST);
+        $this->dispatch($this->uri);
 
-        return (bool)$connection->fetchOne($select);
+        $this->assertRedirect($this->stringContains('deleteanyorder/index/index'));
+        $this->assertTrue($this->orphanExists());
+        $this->assertSessionMessages($this->equalTo(['No orders to clean up']), MessageInterface::TYPE_NOTICE);
     }
 }
