@@ -15,4 +15,17 @@ abstract class OptionalTable extends AbstractTable
 
         return $this->available;
     }
+
+    public function deleteByOrderId(int $orderId): int
+    {
+        if ($orderId < 1 || !$this->isAvailable()) {
+            return 0;
+        }
+
+        $connection = $this->resourceConnection->getConnection();
+        return $connection->delete(
+            $this->getTableName(),
+            [$connection->quoteIdentifier($this->getOrderIdField()) . ' = ?' => $orderId]
+        );
+    }
 }
