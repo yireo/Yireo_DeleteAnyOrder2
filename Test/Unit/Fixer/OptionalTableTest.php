@@ -20,16 +20,42 @@ class OptionalTableTest extends TestCase
             ->with('prefix_optional_table')
             ->willReturn($tableExists);
 
+        $table = $this->createTable($this->createResourceConnection($connection));
+
+        $this->assertSame($tableExists, $table->isAvailable());
+        $this->assertSame($tableExists, $table->isAvailable());
+    }
+
+    public function testDeleteByInvalidOrderIdDoesNotTouchDatabase(): void
+    {
         $resourceConnection = $this->createMock(ResourceConnection::class);
-        $resourceConnection->method('getConnection')->willReturn($connection);
-        $resourceConnection->method('getTableName')->willReturnCallback(fn (string $table) => 'prefix_' . $table);
+        $resourceConnection->expects($this->never())->method('getConnection');
 
-        $table = new class($resourceConnection) extends OptionalTable {
-            protected string $tableName = 'optional_table';
-        };
+        $table = $this->createTable($resourceConnection);
+        $this->assertSame(0, $table->deleteByOrderId(0));
+        $this->assertSame(0, $table->deleteByOrderId(-1));
+    }
 
-        $this->assertSame($tableExists, $table->isAvailable());
-        $this->assertSame($tableExists, $table->isAvailable());
+    public function testDeleteByOrderIdWithoutTableDoesNothing(): void
+    {
+        $connection = $this->createMock(AdapterInterface::class);
+        $connection->method('isTableExists')->willReturn(false);
+        $connection->expects($this->never())->method('delete');
+
+        $this->assertSame(0, $this->createTable($this->createResourceConnection($connection))->deleteByOrderId(42));
+    }
+
+    public function testDeleteByOrderIdDeletesRowsOfOrder(): void
+    {
+        $connection = $this->createMock(AdapterInterface::class);
+        $connection->method('isTableExists')->willReturn(true);
+        $connection->method('quoteIdentifier')->willReturnCallback(fn (string $field) => '`' . $field . '`');
+        $connection->expects($this->once())
+            ->method('delete')
+            ->with('prefix_optional_table', ['`order_id` = ?' => 42])
+            ->willReturn(3);
+
+        $this->assertSame(3, $this->createTable($this->createResourceConnection($connection))->deleteByOrderId(42));
     }
 
     /**
@@ -41,5 +67,22 @@ class OptionalTableTest extends TestCase
             'table exists' => [true],
             'table missing' => [false],
         ];
+    }
+
+    private function createResourceConnection(AdapterInterface $connection): ResourceConnection
+    {
+        $resourceConnection = $this->createMock(ResourceConnection::class);
+        $resourceConnection->method('getConnection')->willReturn($connection);
+        $resourceConnection->method('getTableName')->willReturnCallback(fn (string $table) => 'prefix_' . $table);
+
+        return $resourceConnection;
+    }
+
+    private function createTable(ResourceConnection $resourceConnection): OptionalTable
+    {
+        return new class($resourceConnection) extends OptionalTable {
+            protected string $tableName = 'optional_table';
+            protected string $orderIdField = 'order_id';
+        };
     }
 }
