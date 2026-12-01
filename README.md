@@ -14,6 +14,9 @@
 ### MSI reservations
 When MSI (`Magento_InventoryReservations`) is installed, deleting an order also deletes its rows in the table `inventory_reservation`, so that the reserved quantity becomes salable again. Reservations of orders that were deleted earlier are listed by `bin/magento deleteanyorder:analyse` and removed by `bin/magento deleteanyorder:fix`. As an alternative, MSI can compensate them: `bin/magento inventory:reservation:list-inconsistencies -r | bin/magento inventory:reservation:create-compensations`.
 
+### Adobe Commerce sales archive
+On Adobe Commerce, the Sales Archive (`Magento_SalesArchive`) moves grid rows of archived orders into the tables `magento_sales_order_grid_archive`, `magento_sales_invoice_grid_archive`, `magento_sales_shipment_grid_archive` and `magento_sales_creditmemo_grid_archive`. Deleting an order also deletes its rows in these tables. Rows of orders that were deleted earlier are listed by `bin/magento deleteanyorder:analyse` and removed by `bin/magento deleteanyorder:fix`. On Magento Open Source and Mage-OS these tables do not exist and are skipped.
+
 ### Unit tests
 Install this module via composer in Magento 2 and then run:
 
