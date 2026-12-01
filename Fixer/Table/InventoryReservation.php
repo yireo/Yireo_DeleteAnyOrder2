@@ -5,10 +5,10 @@ namespace Yireo\DeleteAnyOrder2\Fixer\Table;
 
 use InvalidArgumentException;
 use Magento\Framework\App\ResourceConnection;
-use Yireo\DeleteAnyOrder2\Fixer\AbstractTable;
+use Yireo\DeleteAnyOrder2\Fixer\OptionalTable;
 use Yireo\DeleteAnyOrder2\Inventory\SalabilityUpdater;
 
-class InventoryReservation extends AbstractTable
+class InventoryReservation extends OptionalTable
 {
     private const ORDER_ID_PATTERN = '^[1-9][0-9]*$';
 
@@ -16,8 +16,6 @@ class InventoryReservation extends AbstractTable
 
     protected string $tableName = 'inventory_reservation';
     protected string $orderIdField = 'metadata';
-
-    private ?bool $available = null;
 
     private ?bool $hasIncrementIdColumn = null;
 
@@ -30,18 +28,6 @@ class InventoryReservation extends AbstractTable
         private readonly SalabilityUpdater $salabilityUpdater
     ) {
         parent::__construct($resourceConnection);
-    }
-
-    /**
-     * @return bool
-     */
-    public function isAvailable(): bool
-    {
-        if ($this->available === null) {
-            $this->available = $this->resourceConnection->getConnection()->isTableExists($this->getTableName());
-        }
-
-        return $this->available;
     }
 
     /**
