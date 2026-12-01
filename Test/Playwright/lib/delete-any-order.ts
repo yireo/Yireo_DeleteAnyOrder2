@@ -1,4 +1,4 @@
-import {APIResponse, expect, Page, test} from '@playwright/test';
+import {APIResponse, expect, Locator, Page, test} from '@playwright/test';
 
 export const HYVA_THEME = 'Hyva/default-csp';
 export const LUMA_THEME = 'Magento/luma';
@@ -261,8 +261,17 @@ export async function searchOrderGrid(page: Page, keyword: string) {
 }
 
 export async function openMassActions(page: Page) {
-    await page.locator('.admin__data-grid-header .action-select-wrap').first().getByRole('button', {name: 'Actions'}).click();
-    return page.locator('.admin__data-grid-header .action-select-wrap').first().locator('.action-menu-item');
+    const wrap = page.locator('.admin__data-grid-header .action-select-wrap').first();
+    await wrap.getByRole('button', {name: 'Actions', exact: true}).click();
+    return wrap.locator('.action-menu-item');
+}
+
+/**
+ * Select a grid row; the checkbox is covered by its label, so a real mouse click would toggle it twice
+ */
+export async function selectGridRow(checkbox: Locator) {
+    await checkbox.dispatchEvent('click');
+    await expect(checkbox).toBeChecked();
 }
 
 /**
