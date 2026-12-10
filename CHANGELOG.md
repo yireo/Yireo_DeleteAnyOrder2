@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 10 December 2026
+### Added
+- Deleting an order now also removes its rows from the Adobe Commerce sales archive grid tables (`magento_sales_*_grid_archive`), and fixing the database removes leftover archive rows; on Magento Open Source these tables are skipped (#4)
+
+### Fixed
+- The Delete mass action in the sales order grid was shown to admins without the delete permission
+- Fixing the database without any orders reported success while skipping the cleanup; it now reports that there are no orders
+- Mass deleting orders did not log why an order could not be removed
+
 ## [1.1.0] - 25 November 2026
 ### Added
 - Separate ACL resources for deleting orders and for fixing the database, granted automatically to admin roles that already had access to the module
